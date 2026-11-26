@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perfil de cames</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#e8eef9;background:#0d1423}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;padding:24px;max-width:1450px;margin:auto}h1{margin:0 0 5px;font-size:1.7rem}p{color:#aebbd0}.panel{background:#172237;border:1px solid #2b3c55;border-radius:14px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:16px}label{display:block;font-weight:600;margin:8px 0}input,select,button{font:inherit;border-radius:8px;padding:9px 11px}input,select{background:#0d1829;color:#fff;border:1px solid #47617d;max-width:100%}button{border:0;background:#3179dc;color:white;cursor:pointer;margin:5px 6px 5px 0}button:disabled{opacity:.45;cursor:not-allowed}.danger{background:#a64a4a}.muted{background:#445879}.metric{font-size:1.65rem;font-weight:700;color:#77c8ff}.small{font-size:.86rem;color:#afc2d8}canvas{display:block;width:100%;height:420px;background:#0b1829;border-radius:9px}#status{color:#90dcad}#error{color:#ffab9c;min-height:1.3em}h2{font-size:1.2rem;margin:0 0 10px}@media(max-width:520px){body{padding:12px}.charts{grid-template-columns:1fr}canvas{height:340px}}
+
+.screen{max-width:1450px;margin:auto}.setup-screen{max-width:760px;min-height:calc(100vh - 48px);display:flex;flex-direction:column;justify-content:center}
+.step{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#77c8ff;font-weight:700;margin-bottom:8px}
+.intro{margin:0 0 24px}.setup-screen .panel{margin:8px 0 16px}.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.field-help{font-size:.83rem;color:#afc2d8;line-height:1.4;margin:4px 0 12px}.field-help strong{color:#e8eef9}
+.topbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.project-badge{background:#20334c;border:1px solid #47617d;border-radius:8px;padding:8px 12px;color:#d6e8fa}
+.project-details{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.project-details span{border:1px solid #38506c;border-radius:7px;padding:6px 10px;color:#c9daed;font-size:.88rem}
+.svaj-settings{margin:12px 0;padding:12px 14px;border:1px solid #38506c;border-radius:9px;background:#101c2e}.svaj-settings select{min-width:220px}.svaj-chart{height:580px}.svaj-panel{margin:16px 0;padding:14px;background:#101c2e;border:1px solid #38506c;border-radius:10px}.svaj-panel h4{margin:0 0 9px;color:#d7e8f8}.event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}.event-card{border-left:4px solid var(--event-color);padding:8px 14px;margin:14px 0;background:#101c2e;border-radius:0 8px 8px 0}.event-grid .event-card{margin:0;min-width:0}.event-card h4{margin:0 0 8px;color:var(--event-color)}.event-card p{margin:5px 0;color:#d7e5f4}.event-card strong{color:#fff}
+.chart-main-panel{position:relative}
+.measurement-complete{position:absolute;top:15px;right:18px;display:flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid rgba(119,200,255,.55);border-radius:8px;background:rgba(13,24,41,.72);color:#d7e8f8;font-size:.9rem;font-weight:700;opacity:.16;transition:opacity .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.measurement-complete .check{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;border:1px solid currentColor;font-size:.78rem;line-height:1}
+.measurement-complete.complete{opacity:1;border-color:#77c8ff;background:rgba(25,54,80,.92);box-shadow:0 0 14px rgba(119,200,255,.18)}
+.measurement-complete.complete .check{background:#77c8ff;color:#0d1423;border-color:#77c8ff}
+
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #77c8ff;outline-offset:2px}
+@media(max-width:850px){.svaj-chart{height:580px}.svaj-panel{margin:16px 0;padding:14px;background:#101c2e;border:1px solid #38506c;border-radius:10px}.svaj-panel h4{margin:0 0 9px;color:#d7e8f8}.event-grid{grid-template-columns:1fr}}@media print{.svaj-settings{display:none!important}#configScreen,.topbar button,.actions button,#error,#measureError{display:none!important}body{background:white;color:black}.panel{break-inside:avoid}}
+</style></head><body>
+<main id="configScreen" class="screen setup-screen">
+  <div class="step">Etapa 1 de 2 · Preparação</div>
+  <h1>Configurar medição de cames</h1>
+  <p class="intro">Defina os cames e seus diâmetros, conecte o Arduino e avance para a medição.</p>
+  <section class="panel" id="setup">
+    <h2>Projeto</h2>
+    <div class="grid">
+      <div><label for="mode">Tipo de medição</label><select id="mode"><option value="admissao">Somente admissão</option><option value="exaustao">Somente exaustão</option><option value="par">Um par: admissão e exaustão</option></select><p class="field-help">Escolha um tipo de came ou um par, com um came de cada tipo.</p></div>
+      <div id="quantityBox"><label for="quantity">Quantidade de cames</label><input id="quantity" type="number" min="1" max="32" step="1" value="1"><p class="field-help">Número de cames do tipo escolhido, de 1 a 32. Para um par, será criado um de cada tipo.</p></div>
+      <div id="intakeBox"><label for="intakeDiameter">Diâmetro came admissão (mm)</label><input id="intakeDiameter" type="number" min="0.001" step="any" value="40"><p class="field-help">Diâmetro do círculo base, medido em milímetros.</p></div>
+      <div id="exhaustBox" hidden><label for="exhaustDiameter">Diâmetro came exaustão (mm)</label><input id="exhaustDiameter" type="number" min="0.001" step="any" value="40"><p class="field-help">Diâmetro do círculo base, medido em milímetros.</p></div>
+    </div>
+    <p class="field-help">Um novo projeto substitui as medições desta sessão. Exporte os CSVs antes de criar outro projeto.</p>
+  </section>
+  <section class="panel"><h2>Arduino</h2><div class="grid"><div><label for="baud">Velocidade serial (baud)</label><input id="baud" type="number" min="1" step="1" value="115200"><p class="field-help">Deve ser igual à velocidade configurada no código do Arduino.</p></div><div><span class="small">Estado da conexão</span><div id="status">Desconectado</div><p class="field-help">Ao conectar, selecione a porta USB na janela do navegador.</p></div></div><div class="actions"><button id="connect">Conectar Arduino</button><button id="disconnect" class="muted" disabled>Desconectar</button></div></section>
+  <div id="error" role="alert"></div><button id="createProject">Criar projeto e ir para medição →</button>
+</main>
+<main id="measureScreen" class="screen" hidden>
+  <div class="topbar"><div><div class="step">Etapa 2 de 2 · Medição</div><h1>Medição do perfil de cames</h1></div><button id="backSetup" class="muted">← Configurar novo projeto</button></div>
+  <div class="project-details"><span id="projectName">Projeto</span><span id="measureConnection">Arduino desconectado</span></div>
+  <section class="panel"><div class="grid"><div><label for="cam">Came em medição</label><select id="cam"></select><p class="field-help">Selecione o came antes de iniciar. A troca interrompe a gravação atual.</p></div></div><div id="camDiameterInfo" class="small"></div><div class="actions"><button id="start">Iniciar medição</button><button id="stop" class="muted" disabled>Parar medição</button><button id="clear" class="danger">Limpar este came</button><button id="save">Salvar CSV deste came</button></div><div id="recordState" class="small">Gravação parada</div><div class="grid"><div><span class="small">Pontos deste came</span><div id="count" class="metric">0</div></div><div><span class="small">Última medida gravada</span><div id="last" class="metric">—</div></div></div><div id="measureError" role="alert"></div></section>
+  <section class="grid"><div class="panel"><div class="small">Ângulo na volta · leitura ao vivo</div><div id="turn" class="metric">—</div></div><div class="panel"><div class="small">Ângulo acumulado · leitura ao vivo</div><div id="absolute" class="metric">—</div></div><div class="panel"><div class="small">Última medida serial ao vivo</div><div id="liveMeasure" class="metric">—</div></div></section>
+  <section class="charts"><div class="panel chart-main-panel"><h2>Medida linear × ângulo</h2><div id="measurementComplete" class="measurement-complete" role="status" aria-live="polite"><span class="check">✓</span><span>Medição completa</span></div><canvas id="cart" aria-label="Gráfico cartesiano"></canvas></div><div class="panel"><h2>Perfil polar do came</h2><canvas id="polar" aria-label="Gráfico polar com círculos de raio cotado em milímetros"></canvas></div></section>
+  <section class="panel"><h2>Relatório comparativo</h2><p class="small">Configurações de análise aplicadas a todos os cames medidos neste projeto.</p><div class="svaj-settings" id="eventHeightSettings"><label for="eventHeight">Altura de referência para abertura e fechamento (mm)</label><input id="eventHeight" type="number" min="0" step="any" placeholder="Informe a altura em mm" value=""><p class="field-help">Informe o levantamento, em milímetros, utilizado para determinar os ângulos de abertura, fechamento, duração e sobreposição das válvulas.</p><p id="eventHeightWarning" class="field-help" role="status" aria-live="polite"></p></div><div class="svaj-settings" id="pmsEventSettings"><label for="hasPms">Tem a referência de PMS?</label><select id="hasPms"><option value="no" selected>Não</option><option value="yes">Sim</option></select><div id="pmsEventInput" hidden><label for="eventPms">Posição angular do PMS no enquadramento do comando medido</label><input id="eventPms" type="number" min="0" max="360" step="any" placeholder="0 a 360°"><p class="field-help">Informe o ângulo lido pelo Arduino quando o virabrequim está no Ponto Morto Superior (PMS).</p></div></div><button id="report">Gerar relatório</button><p class="small">Compara as medidas lineares nos ângulos originais medidos. Os dados originais permanecem nos CSVs individuais.</p><div id="reportContent" hidden><div id="reportSummary"></div><h3>1. Medidas lineares comparadas</h3><canvas id="comparison" aria-label="Comparação cartesiana dos cames"></canvas><h3>2. Perfis polares comparados</h3><canvas id="polarComparison" aria-label="Comparação polar dos cames"></canvas><div id="reportLegend" class="field-help"></div><h3>3. Eventos de abertura, fechamento e sobreposição</h3><canvas id="eventChart" aria-label="Curvas de atuação e sobreposição das válvulas"></canvas><div id="eventSummary" class="event-grid"></div><h3>4. Diagramas SVAJ</h3><div id="svajContent"></div><button id="printReport" class="muted">Imprimir ou salvar em PDF</button></div></section>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), cams={};
+let selected=null,recording=false,port=null,reader=null,reading=false,buffer='',latest=null;
+const fmt=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:4});
+function wrap(n){let v=((n%360)+360)%360;return Math.abs(v)<1e-8&&n>0?360:v}
+function parse(line){const match=line.trim().match(/^([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))\s*;\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+))$/);if(!match)return null;const a=Number(match[1].replace(',','.')),m=Number(match[2].replace(',','.'));return Number.isFinite(a)&&Number.isFinite(m)?{angle:a,measure:m,rawAngle:match[1],rawMeasure:match[2]}:null}
+function receive(line){const p=parse(line);if(!p)return;latest=p;$('turn').textContent=fmt(wrap(p.angle))+'°';$('absolute').textContent=fmt(p.angle)+'°';$('liveMeasure').textContent=fmt(p.measure)+' mm';if(recording&&selected){cams[selected].points.push(p);refresh()}}
+function status(s){$('status').textContent=s;$('measureConnection').textContent=s==='Desconectado'?'Arduino desconectado':'Arduino · '+s}function error(s){$('error').textContent=s;$('measureError').textContent=s}function buttons(){ $('connect').disabled=!!port;$('disconnect').disabled=!port;$('start').disabled=recording||!selected;$('stop').disabled=!recording;$('recordState').textContent=recording?'Gravando '+$('cam').selectedOptions[0].textContent:'Gravação parada'}
+async function disconnect(){reading=false;recording=false;buttons();try{await reader?.cancel()}catch{}try{await port?.close()}catch{}reader=null;port=null;buffer='';buttons();status('Desconectado')}
+async function connect(){error('');if(!('serial'in navigator)){error('Web Serial indisponível. Abra o arquivo no Chrome ou Edge em um computador.');return}const baud=Number($('baud').value);if(!Number.isInteger(baud)||baud<=0){error('Informe uma velocidade serial válida.');return}try{port=await navigator.serial.requestPort();await port.open({baudRate:baud});reading=true;buttons();status('Conectado · '+baud+' baud');const decoder=new TextDecoder();reader=port.readable.getReader();while(reading){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let end;while((end=buffer.indexOf('\n'))>=0){let line=buffer.slice(0,end).replace(/\r$/,'');buffer=buffer.slice(end+1);receive(line)}if(buffer.length>4096)buffer=buffer.slice(-4096)} }catch(e){if(e.name!=='NotFoundError'&&reading)error('Falha serial: '+e.message)}finally{if(port)await disconnect()}}
+// A full acquisition may start at any angular phase. Search 360-degree
+// sliding windows in accumulated-angle order instead of fixed 0/360 blocks.
+const SVAJ_MAX_GAP_DEG=15;
+function selectCompleteTurn(c){
+ const samples=(c?.points||[]).filter(p=>Number.isFinite(p.angle)&&Number.isFinite(p.measure))
+  .map(p=>({angle:p.angle,measure:p.measure})).sort((a,b)=>a.angle-b.angle);
+ if(samples.length<8)return {points:null,reason:'Pontos insuficientes: são necessárias pelo menos 8 amostras válidas.'};
+ const clean=[];
+ for(const p of samples){if(clean.length&&p.angle-clean.at(-1).angle<1e-5){clean.at(-1).measure=p.measure}else clean.push({...p})}
+ if(clean.length<8)return {points:null,reason:'Pontos angulares distintos insuficientes para calcular o SVAJ.'};
+ const span=clean.at(-1).angle-clean[0].angle;
+ if(span<360-1e-6)return {points:null,reason:'Amplitude angular insuficiente: '+fmt(span)+'° medidos; são necessários 360°.'};
+ let best=null,bestGap=Infinity,bestCount=0;
+ // Two pointers keep the search linear after sorting.
+ let right=0,head=0;const gapDeque=[];
+ for(let left=0;left<clean.length;left++){
+  const start=clean[left].angle,end=start+360;
+  if(end>clean.at(-1).angle+1e-6)break;
+  if(right<left)right=left;
+  while(right+1<clean.length&&clean[right+1].angle<=end+1e-7){
+   right++;const delta=clean[right].angle-clean[right-1].angle;
+   while(gapDeque.length>head&&gapDeque.at(-1).delta<=delta)gapDeque.pop();
+   gapDeque.push({index:right,delta});
+  }
+  while(head<gapDeque.length&&gapDeque[head].index<=left)head++;
+  if(head>128){gapDeque.splice(0,head);head=0}
+  if(right-left+1<8)continue;
+  const gap=Math.max(0,end-clean[right].angle,head<gapDeque.length?gapDeque[head].delta:0);
+  const count=right-left+1;
+  if(gap<bestGap-1e-8||(Math.abs(gap-bestGap)<1e-8&&count>bestCount)){
+   bestGap=gap;bestCount=count;best={start,points:clean.slice(left,right+1)};
+  }
+ }
+ if(!best)return {points:null,reason:'Não foi encontrada uma janela contínua de 360° nos dados acumulados.'};
+ if(bestGap>SVAJ_MAX_GAP_DEG)return {points:null,reason:'Distribuição angular insuficiente: maior intervalo sem amostras de '+fmt(bestGap)+'° (limite de '+SVAJ_MAX_GAP_DEG+'°).'};
+ // Normalize to the original Arduino angular reference, preserving the seam.
+ const unique=[];
+ for(const p of best.points){const angle=((p.angle%360)+360)%360;
+  unique.push({angle,measure:p.measure});
+ }
+ unique.sort((a,b)=>a.angle-b.angle);
+ const out=[];
+ for(const p of unique){if(out.length&&p.angle-out.at(-1).angle<1e-5)out.at(-1).measure=p.measure;else out.push({...p})}
+ if(out.length<8)return {points:null,reason:'Pontos distintos insuficientes após normalização da volta.'};
+ return {points:out,reason:null,maxGap:bestGap,start:best.start};
+}
+function measurementIsComplete(c){return !!selectCompleteTurn(c).points}
+function updateMeasurementComplete(){const badge=$('measurementComplete');if(!badge||!selected)return;const result=selectCompleteTurn(cams[selected]),complete=!!result.points;badge.classList.toggle('complete',complete);badge.setAttribute('aria-label',complete?'Medição completa: uma janela de 360° com amostras distribuídas foi registrada.':'Medição ainda não validada para SVAJ: '+result.reason)}
+function refresh(){if(!selected)return;const c=cams[selected],last=c.points.at(-1);$('count').textContent=c.points.length.toLocaleString('pt-BR');$('last').textContent=last?fmt(last.measure)+' mm':'—';updateMeasurementComplete();draw()}
+function setup(canvas,renderScale=1){const rect=canvas.getBoundingClientRect(),dpr=(devicePixelRatio||1)*renderScale,w=Math.max(1,rect.width),h=Math.max(1,rect.height);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';return{ctx,w,h}}
+function stroke(ctx,points,color,width=2){if(!points.length)return;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(...points[0]);for(const p of points.slice(1))ctx.lineTo(...p);if(points.length===1){ctx.lineTo(points[0][0]+.1,points[0][1]+.1)}ctx.stroke()}
+function drawCart(canvas=$('cart'),cam=cams[selected],renderScale=1){const {ctx,w,h}=setup(canvas,renderScale),c=cam,L=62,R=42,T=34,B=78,P=w-L-R,Q=h-T-B;if(P<=0||Q<=0)return;ctx.fillStyle='#0b1829';ctx.fillRect(0,0,w,h);let lo=0,hi=1;for(const p of c.points){lo=Math.min(lo,p.measure);hi=Math.max(hi,p.measure)}const pad=(hi-lo)*.12,ymin=lo-pad,ymax=hi+pad;ctx.fillStyle='#afc2d8';ctx.strokeStyle='#31455f';for(let i=0;i<=4;i++){const y=T+Q*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillText(fmt(ymax-(ymax-ymin)*i/4),6,y+4)}for(let i=0;i<=4;i++){const x=L+P*i/4;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+Q);ctx.stroke();ctx.textAlign='center';ctx.fillText(i===4?'360° / 0°':i*90+'°',x,h-35)}ctx.textAlign='center';ctx.fillStyle='#e0e9f5';ctx.font=`${16*pdfChartScale}px system-ui`;ctx.fillText('Ângulo do comando de válvulas medido',L+P/2,h-11);ctx.textAlign='left';ctx.fillText('mm',7,T-10);const revolutions=new Map();for(const p of c.points){const k=Math.floor((p.angle-1e-9)/360),x=wrap(p.angle);let group=revolutions.get(k);if(!group)revolutions.set(k,group=[]);group.push({x,y:T+Q*(ymax-p.measure)/(ymax-ymin)})}ctx.save();ctx.beginPath();ctx.rect(L,T,P,Q);ctx.clip();for(const group of revolutions.values()){group.sort((a,b)=>a.x-b.x);let segment=[];for(const p of group){if(segment.length&&p.x-segment.at(-1).x>90){stroke(ctx,segment.map(z=>[L+P*z.x/360,z.y]),'#52c4fb');segment=[]}segment.push(p)}stroke(ctx,segment.map(z=>[L+P*z.x/360,z.y]),'#52c4fb')}ctx.restore()}
+function drawPolar(canvas=$('polar'),cam=cams[selected],renderScale=1){
+ const {ctx,w,h}=setup(canvas,renderScale),c=cam,base=c.diameter/2,cx=w/2,cy=h/2;ctx.fillStyle='#0b1829';ctx.fillRect(0,0,w,h);
+ const available=Math.min(w*.39,h*.40),observed=c.points.reduce((v,p)=>Math.max(v,base+p.measure),base);
+ const maxRadius=Math.max(base+2,observed)*1.1,scale=available/maxRadius;
+ ctx.fillStyle='#e0e9f5';ctx.strokeStyle='#344b65';ctx.font=`${15*pdfChartScale}px system-ui`;
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+available*Math.cos(a),cy-available*Math.sin(a));ctx.stroke();ctx.fillText(i*90+'°',cx+(available+14)*Math.cos(a)-10,cy-(available+14)*Math.sin(a)+4)}
+ // Choose a multiple of 2 mm when dense labels would overlap; preserve true radial scale.
+ const ringStep=2*Math.max(1,Math.ceil(18/(2*scale))),firstRing=base+ringStep,ringCount=Math.floor((maxRadius-base)/ringStep);
+ ctx.font='11px system-ui';ctx.textAlign='left';
+ for(let i=1;i<=ringCount;i++){
+   const radius=base+i*ringStep,px=radius*scale;
+   ctx.strokeStyle='#3b536f';ctx.setLineDash([]);ctx.beginPath();ctx.arc(cx,cy,px,0,Math.PI*2);ctx.stroke();
+   // A white-backed label near the upper-right quadrant belongs to this circle.
+   const x=cx+px*.707+4,y=cy-px*.707-4,label=fmt(radius)+' mm',width=ctx.measureText(label).width;
+   ctx.fillStyle='#0b1829';ctx.fillRect(x-2,y-10,width+5,14);ctx.fillStyle='#d8e6f5';ctx.fillText(label,x,y);
+ }
+ ctx.setLineDash([6,5]);ctx.strokeStyle='#dfa85a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,base*scale,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;
+ ctx.fillStyle='#dfa85a';ctx.fillText('Raio base: '+fmt(base)+' mm',12,h-14);
+ const groups=new Map();for(const p of c.points){let k=Math.floor((p.angle-1e-10)/360),a=wrap(p.angle),r=Math.max(0,base+p.measure)*scale;let group=groups.get(k);if(!group)groups.set(k,group=[]);group.push({a,x:cx+r*Math.cos(a*Math.PI/180),y:cy-r*Math.sin(a*Math.PI/180)})}
+ for(const group of groups.values()){group.sort((a,b)=>a.a-b.a);let segment=[];for(const p of group){if(segment.length&&p.a-segment.at(-1).a>90){stroke(ctx,segment.map(z=>[z.x,z.y]),'#52c4fb');segment=[]}segment.push(p)}stroke(ctx,segment.map(z=>[z.x,z.y]),'#52c4fb')}
+}
+function draw(){drawCart();drawPolar()}$('connect').onclick=connect;$('disconnect').onclick=disconnect;$('start').onclick=()=>{cams[selected].points=[];recording=true;buttons();refresh()};$('stop').onclick=()=>{recording=false;buttons()};$('clear').onclick=()=>{cams[selected].points=[];refresh()};$('cam').onchange=()=>{recording=false;selected=$('cam').value;showCamDiameter();buttons();refresh()};$('save').onclick=()=>{const c=cams[selected];if(!c.points.length){error('Não há pontos gravados neste came.');return}error('');const csv='ângulo acumulado original;ângulo na volta (°);medida linear original (mm)\r\n'+c.points.map(p=>p.rawAngle+';'+String(wrap(p.angle))+';'+p.rawMeasure).join('\r\n')+'\r\n',blob=new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='perfil_'+selected+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};window.addEventListener('resize',draw);$('mode').onchange=()=>{const mode=$('mode').value;$('quantityBox').hidden=mode==='par';$('intakeBox').hidden=mode==='exaustao';$('exhaustBox').hidden=mode==='admissao'};
+function buildProject(){let mode=$('mode').value,n=mode==='par'?1:Number($('quantity').value),di=Number($('intakeDiameter').value),de=Number($('exhaustDiameter').value);if(!Number.isInteger(n)||n<1||n>32||(mode!=='exaustao'&&!(di>0))||(mode!=='admissao'&&!(de>0))){error('Confira a quantidade (1 a 32) e os diâmetros positivos.');return}if(Object.values(cams).some(c=>c.points.length)&&!confirm('Criar outro projeto apagará todos os pontos gravados. Continuar?'))return;recording=false;for(const k of Object.keys(cams))delete cams[k];const labels=[];if(mode==='par'){labels.push(['admissao_1','Admissão 1',di],['exaustao_1','Exaustão 1',de])}else for(let i=1;i<=n;i++)labels.push([mode+'_'+i,(mode==='admissao'?'Admissão ':'Exaustão ')+i,mode==='admissao'?di:de]);$('cam').replaceChildren();for(const [key,label,diameter] of labels){cams[key]={points:[],diameter,label};$('cam').add(new Option(label,key))}selected=labels[0][0];showCamDiameter();$('reportContent').hidden=true;error('');buttons();refresh();$('projectName').textContent=mode==='par'?'Projeto · Admissão e exaustão':'Projeto · '+labels.length+' '+(mode==='admissao'?'admissão':'exaustão');showScreen('measure')}
+function showCamDiameter(){const c=cams[selected];$('camDiameterInfo').textContent=c?'Diâmetro came '+(selected.startsWith('admissao')?'admissão':'exaustão')+': '+fmt(c.diameter)+' mm · definido no projeto':''}
+function showScreen(name){const measuring=name==='measure';$('configScreen').hidden=measuring;$('measureScreen').hidden=!measuring;window.scrollTo(0,0);if(measuring)requestAnimationFrame(()=>{draw();if(!$('reportContent').hidden)renderReportCharts()})}
+$('backSetup').onclick=()=>{recording=false;buttons();showScreen('config')};
+$('createProject').onclick=buildProject;
+const colors=['#53c8fa','#ffb65b','#a5e372','#f08cc1','#b5a3fc','#ff7777','#5be2c7','#f7db68'];
+function reportEntries(){return Object.values(cams).filter(c=>c.points.length)}
+function liftStats(c){
+ const top=[...c.points].sort((a,b)=>b.measure-a.measure).slice(0,3);
+ if(!top.length)return null;
+ const lift=top.reduce((sum,p)=>sum+p.measure,0)/top.length;
+ // Unwrap around the highest reading so 359°, 0°, 1° average near 0°, not 120°.
+ const reference=top[0].angle;
+ const angle=wrap(reference+top.reduce((sum,p)=>sum+(((p.angle-reference+540)%360+360)%360-180),0)/top.length);
+ const command=((angle%360)+360)%360;
+ const phase=command;
+ return{lift,command,phase};
+}
+function drawComparison(canvasId,markLift=false,targetCanvas=null,renderScale=1){
+ const {ctx,w,h}=setup(targetCanvas||$(canvasId),renderScale),entries=reportEntries(),L=65,R=35,T=30,B=64,P=w-L-R,Q=h-T-B;
+ if(P<=0||Q<=0)return;
+ // Match the dark chart area in the live interface; this is included in PNG export too.
+ ctx.fillStyle='#0b1829';ctx.fillRect(0,0,w,h);
+ let low=0,high=1;for(const c of entries)for(const p of c.points){low=Math.min(low,p.measure);high=Math.max(high,p.measure)}
+ const pad=(high-low)*.1;low-=pad;high+=pad;
+ ctx.strokeStyle='#344b65';ctx.fillStyle='#bdcbe0';ctx.textAlign='center';
+ for(let i=0;i<=4;i++){const x=L+P*i/4;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+Q);ctx.stroke();ctx.fillText(i===4?'360° / 0°':i*90+'°',x,h-35);const y=T+Q*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+P,y);ctx.stroke();ctx.textAlign='left';ctx.fillText(fmt(high-(high-low)*i/4),5,y+4);ctx.textAlign='center'}
+ ctx.fillText('Ângulo do comando de válvulas medido',L+P/2,h-9);
+ entries.forEach((c,index)=>{
+   const color=colors[Object.values(cams).indexOf(c)%colors.length],groups=new Map();
+   for(const p of c.points){const phase=p.angle,k=Math.floor((phase-1e-10)/360),x=((phase%360)+360)%360;let group=groups.get(k);if(!group)groups.set(k,group=[]);group.push({x,y:T+Q*(high-p.measure)/(high-low)})}
+   ctx.save();ctx.beginPath();ctx.rect(L,T,P,Q);ctx.clip();
+   for(const group of groups.values()){group.sort((a,b)=>a.x-b.x);let segment=[];for(const p of group){if(segment.length&&p.x-segment.at(-1).x>90){stroke(ctx,segment.map(z=>[L+P*z.x/360,z.y]),color);segment=[]}segment.push(p)}stroke(ctx,segment.map(z=>[L+P*z.x/360,z.y]),color)}
+   if(markLift){const stat=liftStats(c),x=L+P*stat.phase/360;ctx.setLineDash([5,5]);ctx.strokeStyle=color;ctx.lineWidth=2.6*pdfChartScale;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+Q);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,T+Q*(high-stat.lift)/(high-low),4,0,Math.PI*2);ctx.fill();ctx.save();ctx.translate(Math.min(x+7,w-R-8),T+Q-10-(index%4)*14);ctx.rotate(-Math.PI/2);ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillText('Lift máximo · '+c.label,0,0);ctx.restore()}
+   ctx.restore();
+ });
+}
+function drawPolarComparison(targetCanvas=null,renderScale=1){
+ const {ctx,w,h}=setup(targetCanvas||$('polarComparison'),renderScale),entries=reportEntries(),cx=w/2,cy=h/2,available=Math.min(w*.39,h*.40);
+ const outer=Math.max(...entries.map(c=>c.points.reduce((v,p)=>Math.max(v,c.diameter/2+p.measure),c.diameter/2)),1)*1.12,scale=available/outer;
+ // CSS backgrounds are not part of canvas.toDataURL(); paint the same interface background explicitly.
+ ctx.fillStyle='#0b1829';ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='#bdcbe0';ctx.strokeStyle='#344b65';ctx.lineWidth=1;ctx.lineCap='round';ctx.lineJoin='round';
+ for(let i=0;i<4;i++){const theta=i*Math.PI/2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+available*Math.cos(theta),cy-available*Math.sin(theta));ctx.stroke();ctx.fillText(i*90+'°',cx+(available+14)*Math.cos(theta)-10,cy-(available+14)*Math.sin(theta)+4)}
+ const step=2*Math.max(1,Math.ceil(18/(2*scale)));ctx.font='11px system-ui';
+ for(let radius=step;radius<outer;radius+=step){const px=radius*scale;ctx.strokeStyle='#354b62';ctx.beginPath();ctx.arc(cx,cy,px,0,Math.PI*2);ctx.stroke();const x=cx+px*.707+4,y=cy-px*.707-4,label=fmt(radius)+' mm',width=ctx.measureText(label).width;ctx.fillStyle='#0b1829';ctx.fillRect(x-2,y-10,width+5,14);ctx.fillStyle='#d8e6f5';ctx.fillText(label,x,y)}
+ for(const c of entries){const color=colors[Object.values(cams).indexOf(c)%colors.length],base=c.diameter/2,groups=new Map();ctx.save();ctx.setLineDash([5,5]);ctx.strokeStyle=color;ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(cx,cy,base*scale,0,Math.PI*2);ctx.stroke();ctx.restore();for(const p of c.points){const phase=p.angle,k=Math.floor((phase-1e-10)/360),a=wrap(phase),r=Math.max(0,base+p.measure)*scale;let group=groups.get(k);if(!group)groups.set(k,group=[]);group.push({a,x:cx+r*Math.cos(a*Math.PI/180),y:cy-r*Math.sin(a*Math.PI/180)})}for(const group of groups.values()){group.sort((a,b)=>a.a-b.a);let segment=[];for(const p of group){if(segment.length&&p.a-segment.at(-1).a>90){stroke(ctx,segment.map(z=>[z.x,z.y]),color);segment=[]}segment.push(p)}stroke(ctx,segment.map(z=>[z.x,z.y]),color)}}
+}
+
+function eventThreshold(){
+ const raw=$('eventHeight').value.trim();if(!raw)return null;
+ const n=Number(raw.replace(',','.'));return Number.isFinite(n)&&n>0?n:null;
+}
+function updateEventHeightWarning(){
+ const el=$('eventHeightWarning'),raw=$('eventHeight').value.trim(),value=eventThreshold();
+ el.textContent=value===null?(raw?'Informe uma altura válida maior que zero, em milímetros.':'Informe a altura de referência para calcular os eventos de abertura, fechamento e sobreposição.') : '';
+ el.style.color=value===null?'#ffbc85':'';
+}
+function mod360(n){return ((n%360)+360)%360}
+function eventStats(c,threshold){
+ if(threshold===null)return null;
+ if(c.points.length<3)return null;
+ // Use the most complete sampled revolution; the endpoint at 360° belongs to it.
+ const revolutions=new Map();
+ for(const p of c.points){const k=Math.floor((p.angle-1e-9)/360);if(!revolutions.has(k))revolutions.set(k,[]);revolutions.get(k).push({a:mod360(p.angle),m:p.measure})}
+ const points=[...revolutions.values()].sort((a,b)=>b.length-a.length)[0].sort((a,b)=>a.a-b.a);
+ if(points.length<3)return null;
+ const crosses=[];
+ for(let i=0;i<points.length;i++){
+  const first=points[i],last=points[(i+1)%points.length],a=first.a,b=last.a+(i===points.length-1?360:0);
+  if(b<=a||first.m===last.m)continue;
+  const opening=first.m<=threshold&&last.m>threshold,closing=first.m>threshold&&last.m<=threshold;
+  if(opening||closing)crosses.push({a:mod360(a+(b-a)*(threshold-first.m)/(last.m-first.m)),type:opening?'open':'close'})
+ }
+ const openings=crosses.filter(x=>x.type==='open'),closings=crosses.filter(x=>x.type==='close');
+ if(!openings.length||!closings.length)return null;
+ const intervals=openings.map(o=>{const close=closings.map(x=>({a:x.a,length:mod360(x.a-o.a)})).filter(x=>x.length>0).sort((a,b)=>a.length-b.length)[0];return close?{open:o.a,close:close.a,duration:close.length}:null}).filter(Boolean);
+ if(!intervals.length)return null;
+ const main=intervals.sort((a,b)=>b.duration-a.duration)[0];
+ return{...main,openPhase:main.open,closePhase:main.close};
+}
+function overlapStats(intake,exhaust){if(!intake||!exhaust)return null;const candidates=[];for(const i of [-360,0,360])for(const e of [-360,0,360]){const start=Math.max(intake.open+i,exhaust.open+e),end=Math.min(intake.open+intake.duration+i,exhaust.open+exhaust.duration+e);if(end>start)candidates.push({start,end,duration:end-start})}return candidates.sort((a,b)=>b.duration-a.duration)[0]||null}
+function pmsReference(){if($('hasPms').value!=='yes')return null;const input=$('eventPms');if(input.value.trim()==='')return null;const n=Number(input.value);return Number.isFinite(n)&&n>=0&&n<=360?mod360(n):null}
+function crankAngle(angle,pms){return 2*(mod360(angle-pms+180)-180)}
+function drawCrankReference(ctx,w,L,P,pms){
+ // Referência exclusivamente visual: 360° do comando equivalem a 720° do virabrequim.
+ // O PMS informado é o zero do eixo superior; PMS/PMI alternam a cada 90° de comando.
+ ctx.save();ctx.textAlign='center';ctx.fillStyle='#c9d8ed';ctx.font='11px system-ui';
+ ctx.fillText('Ângulo do virabrequim (referência do PMS)',L+P/2,11);
+ for(let k=-4;k<=8;k++){
+  const a=pms+90*k;if(a < -0.000001||a > 360.000001)continue;
+  const x=L+P*a/360,kind=(Math.abs(k)%2===0?'PMS':'PMI');
+  const label=kind+' '+(180*k)+'°';
+  ctx.textAlign=x<L+38?'left':x>L+P-38?'right':'center';
+  ctx.fillText(label,x,25);
+ }
+ ctx.restore();
+}
+function drawEventChart(targetCanvas=null,renderScale=1){
+ drawComparison('eventChart',false,targetCanvas,renderScale);
+ const canvas=targetCanvas||$('eventChart'),ctx=canvas.getContext('2d'),w=canvas.getBoundingClientRect().width,h=canvas.getBoundingClientRect().height,L=65,R=35,T=30,B=64,P=w-L-R,Q=h-T-B;
+ if(P<=0||Q<=0)return;
+ const pms=pmsReference(),threshold=eventThreshold();if(pms!==null)drawCrankReference(ctx,w,L,P,pms);
+ // Guias discretas para cada PMS/PMI, no mesmo referencial angular do eixo superior.
+ // Desenhadas sobre a grade e antes das curvas, sem alterar os dados ou escalas.
+ if(pms!==null){
+  ctx.save();ctx.beginPath();ctx.rect(L,T,P,Q);ctx.clip();
+  ctx.strokeStyle='rgba(79,107,139,0.48)';ctx.lineWidth=1;
+  ctx.setLineDash([2,9]);
+  for(let k=-4;k<=8;k++){
+   const angle=pms+90*k;
+   if(angle < -0.000001||angle > 360.000001)continue;
+   const gx=L+P*Math.max(0,Math.min(360,angle))/360;
+   ctx.beginPath();ctx.moveTo(gx,T);ctx.lineTo(gx,T+Q);ctx.stroke();
+  }
+  ctx.restore();
+ }
+
+ const entries=reportEntries(),statistics=entries.map(c=>({c,stat:eventStats(c,threshold)}));
+ let low=0,high=1;for(const c of entries)for(const p of c.points){low=Math.min(low,p.measure);high=Math.max(high,p.measure)}const pad=(high-low)*.1;low-=pad;high+=pad;
+ const x=angle=>L+P*angle/360,y=threshold===null?null:T+Q*(high-threshold)/(high-low);
+ const intake=statistics.find(v=>v.c.label.startsWith('Admissão'))?.stat,exhaust=statistics.find(v=>v.c.label.startsWith('Exaustão'))?.stat,overlap=overlapStats(intake,exhaust);
+ ctx.save();ctx.beginPath();ctx.rect(L,T,P,Q);ctx.clip();
+ if(overlap){ctx.fillStyle='rgba(255,95,95,.17)';const start=mod360(overlap.start),length=overlap.end-overlap.start,first=Math.min(length,360-start);ctx.fillRect(x(start),T,first*P/360,Q);if(length>first)ctx.fillRect(L,T,(length-first)*P/360,Q)}
+ if(y!==null){ctx.strokeStyle='#e5d476';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#e5d476';ctx.fillText(fmt(threshold)+' mm',L+6,Math.max(T+13,Math.min(T+Q-4,y-5)));}
+ for(const {c,stat} of statistics){if(!stat)continue;const color=colors[Object.values(cams).indexOf(c)%colors.length];ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.setLineDash([3,4]);for(const phase of [stat.openPhase,stat.closePhase]){ctx.beginPath();ctx.moveTo(x(phase),T);ctx.lineTo(x(phase),T+Q);ctx.stroke()}ctx.setLineDash([])}
+ for(const [index,c] of entries.entries()){
+  const lift=liftStats(c),color=colors[Object.values(cams).indexOf(c)%colors.length],px=x(lift.phase),py=T+Q*(high-lift.lift)/(high-low);
+  ctx.fillStyle='#0b1829';ctx.beginPath();ctx.arc(px,py,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='left';const label='Lift máximo · '+c.label,tw=ctx.measureText(label).width,tx=Math.min(Math.max(px+10,L+3),w-R-tw-4),ty=Math.max(T+16,Math.min(py-10-(index%3)*17,T+Q-8));ctx.fillStyle='#0b1829';ctx.fillRect(tx-3,ty-13,tw+6,17);ctx.fillStyle=color;ctx.fillText(label,tx,ty);ctx.restore();
+ }
+ ctx.restore();
+}
+function renderEventSummary(){const box=$('eventSummary');box.replaceChildren();updateEventHeightWarning();const threshold=eventThreshold();if(threshold===null){const notice=document.createElement('p');notice.className='field-help';notice.textContent='Informe uma altura de referência válida (mm) para calcular os eventos desta seção.';box.append(notice);return;}const entries=reportEntries(),stats=entries.map(c=>({c,stat:eventStats(c,threshold)})),pms=pmsReference();for(const {c,stat} of stats){const card=document.createElement('div');card.className='event-card';card.style.setProperty('--event-color',colors[Object.values(cams).indexOf(c)%colors.length]);const title=document.createElement('h4');title.textContent=c.label;card.append(title);if(stat){const lift=liftStats(c);const rows=[['Abre',(pms===null?'#':fmt(crankAngle(stat.open,pms))+'°')+' @ virabrequim ('+fmt(stat.open)+'° @ comando)'],['Fecha',(pms===null?'#':fmt(crankAngle(stat.close,pms))+'°')+' @ virabrequim ('+fmt(stat.close)+'° @ comando)'],['Duração',(pms===null?'#':fmt(2*stat.duration)+'°')+' @ virabrequim ('+fmt(stat.duration)+'° @ comando)'],['Lift máximo',fmt(lift.lift)+' mm · '+(pms===null?'#':fmt(crankAngle(lift.command,pms))+'°')+' @ virabrequim ('+fmt(lift.command)+'° @ comando)']];for(const [label,detail] of rows){const row=document.createElement('p'),strong=document.createElement('strong');strong.textContent=label+': ';row.append(strong,document.createTextNode(detail));card.append(row)}}else{const row=document.createElement('p');row.textContent='Não foi possível identificar um ciclo completo acima de '+fmt(threshold)+' mm (verifique se a altura é inferior ao levantamento máximo do came).';card.append(row)}box.append(card)}const intake=stats.find(v=>v.c.label.startsWith('Admissão'))?.stat,exhaust=stats.find(v=>v.c.label.startsWith('Exaustão'))?.stat,overlap=overlapStats(intake,exhaust),card=document.createElement('div');card.className='event-card';card.style.setProperty('--event-color','#ff9292');const title=document.createElement('h4');title.textContent='Sobreposição (interseção angular dos levantamentos)';card.append(title);const rows=overlap?[['Início',fmt(mod360(overlap.start))+'° @ comando · '+(pms===null?'#':fmt(crankAngle(overlap.start,pms))+'°')+' @ virabrequim'],['Fim',fmt(mod360(overlap.end))+'° @ comando · '+(pms===null?'#':fmt(crankAngle(overlap.end,pms))+'°')+' @ virabrequim'],['Duração',fmt(overlap.duration)+'° @ comando · '+(pms===null?'#':fmt(overlap.duration*2)+'°')+' @ virabrequim']]:[['Resultado','Não foi identificada interseção angular dos intervalos acima de '+fmt(threshold)+' mm.']];for(const [label,detail] of rows){const row=document.createElement('p'),strong=document.createElement('strong');strong.textContent=label+': ';row.append(strong,document.createTextNode(detail));card.append(row)}box.append(card)}
+// Local cubic least-squares fit at the original angular positions.
+// Distances are cyclic, so samples close to 360° contribute near 0°.
+// The angular half-window (degrees) controls the amount of smoothing.
+function smoothSvajAngles(angles,values,level){
+ const radius={light:3,moderate:6,strong:11}[level];
+ if(!radius)return values.slice();
+ const n=angles.length,out=new Array(n);
+ for(let i=0;i<n;i++){
+  const samples=[];
+  for(let j=0;j<n;j++){
+   let d=angles[j]-angles[i];d=((d+540)%360)-180;
+   if(Math.abs(d)<=radius)samples.push([d/radius,values[j]]);
+  }
+  // If coverage is too sparse, do not fabricate smoothed values.
+  if(samples.length<7){out[i]=values[i];continue}
+  const m=4,mat=Array.from({length:m},()=>Array(m+1).fill(0));
+  for(const [x,y] of samples){const weight=Math.pow(1-Math.pow(Math.abs(x),3),3),powers=[1,x,x*x,x*x*x];
+   for(let a=0;a<m;a++){for(let b=0;b<m;b++)mat[a][b]+=weight*powers[a]*powers[b];mat[a][m]+=weight*powers[a]*y}
+  }
+  let ok=true;
+  for(let k=0;k<m;k++){
+   let pivot=k;for(let r=k+1;r<m;r++)if(Math.abs(mat[r][k])>Math.abs(mat[pivot][k]))pivot=r;
+   if(Math.abs(mat[pivot][k])<1e-11){ok=false;break}
+   [mat[k],mat[pivot]]=[mat[pivot],mat[k]];
+   const divisor=mat[k][k];for(let b=k;b<=m;b++)mat[k][b]/=divisor;
+   for(let r=0;r<m;r++){if(r===k)continue;const f=mat[r][k];for(let b=k;b<=m;b++)mat[r][b]-=f*mat[k][b]}
+  }
+  out[i]=ok&&Number.isFinite(mat[0][m])?mat[0][m]:values[i];
+ }
+ return out;
+}
+function svajData(c){
+ const turn=selectCompleteTurn(c);
+ if(!turn.points)return {error:turn.reason};
+ const unique=turn.points;
+ const angles=unique.map(p=>p.angle),displacement=unique.map(p=>p.measure),count=angles.length;
+ // Three-point central derivative for unequal angular intervals, including cyclic neighbors.
+ const derivative=values=>values.map((_,i)=>{
+  const prev=(i+count-1)%count,next=(i+1)%count;
+  const xPrev=angles[prev]-(i===0?360:0),xNext=angles[next]+(i===count-1?360:0);
+  const h1=angles[i]-xPrev,h2=xNext-angles[i];
+  return -h2*values[prev]/(h1*(h1+h2))+(h2-h1)*values[i]/(h1*h2)+h1*values[next]/(h2*(h1+h2));
+ });
+ const level='strong';
+ const working=smoothSvajAngles(angles,displacement,level);
+ const velocity=derivative(working),acceleration=derivative(velocity),jerk=derivative(acceleration);
+ // Boundary interpolation is solely for drawing the seam; derivatives use actual samples.
+ return[displacement,velocity,acceleration,jerk].map(values=>{
+  const last=unique[count-1],first=unique[0],gap=first.angle+360-last.angle;
+  const seam=values[count-1]+(360-last.angle)*(values[0]-values[count-1])/gap;
+  return[{angle:0,value:seam},...values.map((value,i)=>({angle:angles[i],value})),{angle:360,value:seam}];
+ });
+}
+// Display-only SVAJ window: retain computed ordinates and original angular phase.
+// Periodic copies make the 360/0 seam continuous on a peak-centered x-axis.
+function svajDisplayWindow(data){
+ const measured=data[0].slice(1,-1);
+ const peak=measured.reduce((best,p)=>p.value>best.value?p:best,measured[0]);
+ const start=peak.angle-180,end=start+360;
+ const shifted=data.map(series=>{
+  const originals=series.slice(1,-1);
+  const pts=[];
+  for(const offset of [-360,0,360])for(const p of originals){
+   const x=p.angle+offset;
+   if(x>=start-1e-8&&x<=end+1e-8)pts.push({angle:x,value:p.value});
+  }
+  pts.sort((a,b)=>a.angle-b.angle);
+  // Use the existing periodic seam interpolation only for the two visual edges.
+  const at=x=>{
+   if(pts.length===0)return 0;
+   if(x<=pts[0].angle)return pts[0].value;
+   if(x>=pts.at(-1).angle)return pts.at(-1).value;
+   let l=0,r=pts.length-1;
+   while(r-l>1){const m=(l+r)>>1;if(pts[m].angle<x)l=m;else r=m}
+   const a=pts[l],b=pts[r];return a.value+(b.value-a.value)*(x-a.angle)/(b.angle-a.angle);
+  };
+  return [{angle:start,value:at(start)},...pts.filter(p=>p.angle>start+1e-8&&p.angle<end-1e-8),{angle:end,value:at(end)}];
+ });
+ return {start,end,series:shifted};
+}
+function drawSvaj(canvas,c,renderScale=1){
+ const data=svajData(c),{ctx,w,h}=setup(canvas,renderScale),L=82,R=20,T=25,B=46,P=w-L-R,gap=16,band=(h-T-B-3*gap)/4;ctx.fillStyle='#0b1829';ctx.fillRect(0,0,w,h);
+ if(!data||data.error||P<50||band<30){ctx.fillStyle='#bdcbe0';const message=data?.error||'Área gráfica insuficiente para exibir o diagrama SVAJ.';ctx.font=`${12}px system-ui`;const words=message.split(' ');let line='',y=40;for(const word of words){const candidate=line?line+' '+word:word;if(ctx.measureText(candidate).width>w-40&&line){ctx.fillText(line,20,y);y+=19;line=word}else line=candidate}if(line)ctx.fillText(line,20,y);return}
+ const labels=[['S','mm'],['V','mm/°'],['A','mm/°²'],['J','mm/°³']],color=colors[Object.values(cams).indexOf(c)%colors.length];
+ const view=svajDisplayWindow(data);
+ view.series.forEach((values,bandIndex)=>{
+  const y0=T+bandIndex*(band+gap),lo=Math.min(0,...values.map(p=>p.value)),hi=Math.max(0,...values.map(p=>p.value)),mid=bandIndex===0?(lo+hi)/2:0,half=Math.max(Math.abs(hi-mid),Math.abs(lo-mid),1e-8)*1.12;
+  ctx.fillStyle='#bdcbe0';ctx.textAlign='left';ctx.font=`bold ${14}px system-ui`;ctx.fillText(labels[bandIndex][0],11,y0+18);ctx.font=`${11}px system-ui`;ctx.fillText(labels[bandIndex][1],10,y0+34);
+  ctx.textAlign='right';ctx.fillText(fmt(mid+half),L-7,y0+8);ctx.fillText(fmt(mid),L-7,y0+band/2+4);ctx.fillText(fmt(mid-half),L-7,y0+band);
+  ctx.strokeStyle='#344b65';ctx.lineWidth=1;
+  for(let tick=0;tick<=4;tick++){const x=L+P*tick/4;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0+band);ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(L,y0+band/2);ctx.lineTo(L+P,y0+band/2);ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.rect(L,y0,P,band);ctx.clip();ctx.strokeStyle=color;ctx.lineWidth=2.6*pdfChartScale;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+  values.forEach((point,index)=>{const x=L+P*(point.angle-view.start)/360,y=y0+band/2-(point.value-mid)*band/(2*half);if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();ctx.restore();
+ });
+ ctx.fillStyle='#bdcbe0';ctx.textAlign='center';ctx.font=`${12}px system-ui`;
+ for(let tick=0;tick<=4;tick++)ctx.fillText(fmt(view.start+tick*90)+'°',L+P*tick/4,h-23);
+ ctx.fillText('Ângulo do comando de válvulas',L+P/2,h-5);
+}
+function drawSvajCharts(){for(const c of reportEntries()){const canvas=$('svajContent').querySelector('[data-cam="'+c.label+'"]');if(canvas)drawSvaj(canvas,c)}}
+function renderSvajPanels(){
+ const container=$('svajContent');container.replaceChildren();
+ for(const c of reportEntries()){const panel=document.createElement('div'),heading=document.createElement('h4'),canvas=document.createElement('canvas');panel.className='svaj-panel';heading.textContent=c.label;canvas.className='svaj-chart';canvas.dataset.cam=c.label;canvas.setAttribute('aria-label','Diagrama SVAJ de '+c.label);panel.append(heading,canvas);container.append(panel)}
+}
+function renderReportCharts(){drawComparison('comparison');drawPolarComparison();drawEventChart();drawSvajCharts()}
+$('report').onclick=()=>{
+ const entries=reportEntries();if(!entries.length){error('Grave pontos de pelo menos um came para gerar o relatório.');return}error('');
+ const summary=$('reportSummary'),legend=$('reportLegend');summary.replaceChildren();legend.replaceChildren();
+ for(const [i,c] of Object.values(cams).entries()){
+   const line=document.createElement('p');line.style.color=colors[i%colors.length];line.textContent=c.label+' — '+c.points.length+' pontos; diâmetro '+fmt(c.diameter)+' mm'+(c.points.length?'; medida máxima individual '+fmt(c.points.reduce((v,p)=>Math.max(v,p.measure),-Infinity))+' mm':' — sem medição');summary.append(line);
+   if(!c.points.length)continue;
+   const swatch=document.createElement('span');swatch.style.color=colors[i%colors.length];swatch.textContent='● '+c.label+'   ';legend.append(swatch);
+
+ }
+ renderEventSummary();renderSvajPanels();$('reportContent').hidden=false;requestAnimationFrame(renderReportCharts)
+};
+
+let pdfChartScale=1;
+function captureGraphCanvas(sourceCanvas,drawFn,renderScale=2){
+ const rect=sourceCanvas.getBoundingClientRect();
+ const canvas=document.createElement('canvas');
+ canvas.style.cssText=`position:fixed;left:-20000px;top:0;width:${Math.max(1,rect.width)}px;height:${Math.max(1,rect.height)}px;pointer-events:none`;
+ document.body.append(canvas);
+ try{drawFn(canvas,renderScale)}catch(e){canvas.remove();throw e}
+ return canvas;
+}
+function pdfImageFit(pdf,canvas,x,y,w,h){
+ const ratio=Math.min(w/canvas.width,h/canvas.height),iw=canvas.width*ratio,ih=canvas.height*ratio;
+ const px=x+(w-iw)/2,py=y+(h-ih)/2;
+ pdf.addImage(canvas.toDataURL('image/png'),'PNG',px,py,iw,ih,undefined,'NONE');
+}
+function pdfImage(pdf,canvas,x,y,w,h){pdf.addImage(canvas.toDataURL('image/png'),'PNG',x,y,w,h,undefined,'NONE')}
+function pdfHeader(pdf,title,project){const pageH=pdf.internal.pageSize.getHeight();pdf.setFillColor(13,20,35);pdf.rect(0,0,420,pageH,'F');pdf.setTextColor(232,238,249);pdf.setFont('helvetica','bold');pdf.setFontSize(19);pdf.text(title,12,13);pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(119,200,255);pdf.text(project,12,21);pdf.setDrawColor(43,60,85);pdf.line(12,25,408,25)}
+function pdfPanel(pdf,x,y,w,h,title){pdf.setFillColor(23,34,55);pdf.setDrawColor(43,60,85);pdf.roundedRect(x,y,w,h,3,3,'FD');pdf.setTextColor(215,232,248);pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.text(title,x+4,y+7)}
+function generateMeasurementPDF(){
+ const entries=reportEntries();if(!entries.length){error('Grave pontos de pelo menos um came para gerar o relatório.');return}
+ if(!window.jspdf||!window.jspdf.jsPDF){error('Não foi possível carregar o gerador de PDF. Verifique a conexão com a internet e tente novamente.');return}
+ const projectTitle=prompt('Informe o título do projeto para o PDF:',$('projectName').textContent.replace(/^Projeto · /,''));if(projectTitle===null)return;if(!projectTitle.trim()){error('Informe um título para gerar o PDF.');return}
+ error('');renderReportCharts();pdfChartScale=1;const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'landscape',unit:'mm',format:[420,340],compress:true});
+ const allCanvases=[];const threshold=eventThreshold();
+ entries.forEach((c,index)=>{
+  if(index>0)pdf.addPage([420,340],'landscape');
+  pdfHeader(pdf,`${c.label}: ${c.points.length} pontos medidos`,projectTitle.trim());
+  // Reuse the exact plotting routines used by the dashboard and the existing SVAJ report.
+  const cartSource=$('cart'),polarSource=$('polar');
+  const svajSource=[...$('svajContent').querySelectorAll('canvas')].find(cv=>cv.dataset.cam===c.label)||$('svajContent').querySelector('canvas');
+  const linear=captureGraphCanvas(cartSource,(cv,scale)=>drawCart(cv,c,scale),2);
+  const polar=captureGraphCanvas(polarSource,(cv,scale)=>drawPolar(cv,c,scale),2);
+  const svaj=captureGraphCanvas(svajSource,(cv,scale)=>drawSvaj(cv,c,scale),2);
+  allCanvases.push(linear,polar,svaj);
+  pdfPanel(pdf,10,30,196,120,'Medida linear × ângulo');pdfPanel(pdf,214,30,196,120,'Perfil polar do came');
+  pdfImageFit(pdf,linear,13,39,190,108);pdfImageFit(pdf,polar,217,39,190,108);
+  // The additional page height lets SVAJ retain the same aspect ratio as the on-screen chart.
+  pdfPanel(pdf,10,155,400,172,'Diagrama SVAJ');pdfImageFit(pdf,svaj,14,165,392,157);
+  pdf.setFontSize(8);pdf.setTextColor(174,187,208);pdf.text(`Página ${index+1} · Dados e cálculos conforme o relatório da interface`,408,334,{align:'right'});
+ });
+ // Unify the comparative polar profile and event summary on one page.
+ // Both canvases are re-rendered using the same chart functions as the live interface,
+ // at increased pixel density, instead of stretching the low-resolution screen bitmaps.
+ const polarCompareHi=captureGraphCanvas($('polarComparison'),(cv,scale)=>drawPolarComparison(cv,scale),2);
+ const eventChartHi=captureGraphCanvas($('eventChart'),(cv,scale)=>drawEventChart(cv,scale),2);
+ allCanvases.push(polarCompareHi,eventChartHi);
+ pdf.addPage([420,360],'landscape');
+ let page=entries.length+1;
+ pdfHeader(pdf,'Eventos e sobreposição',projectTitle.trim());
+ pdfPanel(pdf,10,30,400,160,'Eventos de abertura, fechamento e sobreposição');
+ pdfImageFit(pdf,eventChartHi,14,40,392,145);
+ pdfPanel(pdf,10,195,198,153,'Resumo dos eventos');
+ pdfPanel(pdf,214,195,196,153,'Perfis polares comparados');
+ pdfImageFit(pdf,polarCompareHi,218,205,188,138);
+
+ // Draw DOM event cards as vector text and shapes while retaining each cam's interface color.
+ // This keeps the information crisp and readable while the polar chart remains a high-resolution image.
+ const cards=[...$('eventSummary').querySelectorAll('.event-card')];
+ const rgbFromCss=value=>{
+  const hex=(value||'').trim().match(/^#([0-9a-f]{6})$/i);
+  if(hex){const n=parseInt(hex[1],16);return[(n>>16)&255,(n>>8)&255,n&255]}
+  const rgb=(value||'').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  return rgb?[Number(rgb[1]),Number(rgb[2]),Number(rgb[3])]:[119,200,255];
+ };
+ const prepareCard=(card,width,fontSize,lineHeight)=>{
+  const title=card.querySelector('h4')?.innerText?.trim()||'Evento';
+  const color=rgbFromCss(card.style.getPropertyValue('--event-color')||getComputedStyle(card).getPropertyValue('--event-color'));
+  const rawLines=[...card.querySelectorAll('p')].map(p=>p.innerText.trim()).filter(Boolean);
+  pdf.setFont('helvetica','normal');pdf.setFontSize(fontSize);
+  const lines=rawLines.flatMap(line=>pdf.splitTextToSize(line,width));
+  const height=10+lines.length*lineHeight;
+  return{title,color,lines,height};
+ };
+ const drawCard=(card,x,y,w,fontSize=7.1,lineHeight=3.15)=>{
+  const data=prepareCard(card,w-10,fontSize,lineHeight);
+  pdf.setFillColor(16,28,46);pdf.setDrawColor(43,60,85);pdf.setLineWidth(.25);
+  pdf.roundedRect(x,y,w,data.height,2,2,'FD');
+  pdf.setDrawColor(...data.color);pdf.setLineWidth(1.15);pdf.line(x+1.6,y+2,x+1.6,y+data.height-2);
+  pdf.setFont('helvetica','bold');pdf.setFontSize(fontSize+1);pdf.setTextColor(...data.color);pdf.text(data.title,x+4.5,y+4.5);
+  pdf.setFont('helvetica','normal');pdf.setFontSize(fontSize);pdf.setTextColor(232,238,249);
+  let yy=y+8.5;for(const line of data.lines){pdf.text(line,x+4.5,yy);yy+=lineHeight}
+  return data.height;
+ };
+ let y=209;const leftX=14,leftW=190,remaining=[];let overflowed=false;
+ for(const card of cards){
+  if(overflowed){remaining.push(card);continue}
+  const d=prepareCard(card,leftW-10,7.1,3.15),gap=2;
+  if(y+d.height>344){remaining.push(card);overflowed=true;continue}
+  drawCard(card,leftX,y,leftW,7.1,3.15);y+=d.height+gap;
+ }
+ pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(174,187,208);pdf.text(`Página ${page}`,408,354,{align:'right'});
+
+ // Additional cams can exceed the space available beside the polar chart. If that happens,
+ // include every remaining event card on dedicated continuation pages, still using its own color.
+ while(remaining.length){
+  pdf.addPage([420,360],'landscape');page++;pdfHeader(pdf,'Eventos e sobreposição (continuação)',projectTitle.trim());
+  pdfPanel(pdf,10,30,400,318,'Resumo dos eventos');
+  let cy=42;const next=[];let continuationOverflow=false;
+  while(remaining.length){
+   const card=remaining.shift(),d=prepareCard(card,376,8,3.8),h=d.height;
+   if(continuationOverflow||cy+h>344){next.push(card);continuationOverflow=true;continue}
+   drawCard(card,14,cy,392,8,3.8);cy+=h+3;
+  }
+  remaining.push(...next);
+  pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(174,187,208);pdf.text(`Página ${page}`,408,354,{align:'right'});
+ }
+ const safeName=projectTitle.trim().replace(/[\\/:*?"<>|]+/g,'_').slice(0,100)||'relatorio_medicao';pdf.save(safeName+'.pdf');allCanvases.forEach(c=>c.remove());
+}
+$('eventHeight').oninput=()=>{updateEventHeightWarning();if(!$('reportContent').hidden){renderEventSummary();drawEventChart()}};updateEventHeightWarning();$('hasPms').onchange=()=>{$('pmsEventInput').hidden=$('hasPms').value!=='yes';if(!$('reportContent').hidden){renderEventSummary();drawEventChart()}};$('eventPms').oninput=()=>{if(!$('reportContent').hidden){renderEventSummary();drawEventChart()}};$('printReport').textContent='Salvar relatório em PDF';$('printReport').onclick=generateMeasurementPDF;window.addEventListener('resize',()=>{if(!$('reportContent').hidden)renderReportCharts()});$('mode').onchange();buttons();
+})();
+</script></body></html>
